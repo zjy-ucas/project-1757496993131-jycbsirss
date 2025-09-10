@@ -1,103 +1,410 @@
-import Image from "next/image";
+'use client';
+
+import { useState, useEffect } from 'react';
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [display, setDisplay] = useState('0');
+  const [firstOperand, setFirstOperand] = useState<number | null>(null);
+  const [operator, setOperator] = useState<string | null>(null);
+  const [waitingForSecondOperand, setWaitingForSecondOperand] = useState(false);
+  const [activeButton, setActiveButton] = useState<string | null>(null);
+  const [isDarkMode, setIsDarkMode] = useState(false);
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  // Toggle dark mode
+  const toggleDarkMode = () => {
+    setIsDarkMode(!isDarkMode);
+  };
+
+  // Apply dark mode class to body
+  useEffect(() => {
+    if (isDarkMode) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [isDarkMode]);
+
+  // Add visual feedback when buttons are pressed
+  const handleButtonPress = (action: () => void, buttonId: string) => {
+    setActiveButton(buttonId);
+    action();
+    setTimeout(() => setActiveButton(null), 150);
+  };
+
+  const handleNumberInput = (number: string) => {
+    if (waitingForSecondOperand) {
+      setDisplay(number);
+      setWaitingForSecondOperand(false);
+    } else {
+      setDisplay(display === '0' ? number : display + number);
+    }
+  };
+
+  const handleDecimal = () => {
+    if (waitingForSecondOperand) {
+      setDisplay('0.');
+      setWaitingForSecondOperand(false);
+      return;
+    }
+
+    if (!display.includes('.')) {
+      setDisplay(display + '.');
+    }
+  };
+
+  const handleOperator = (nextOperator: string) => {
+    const inputValue = parseFloat(display);
+
+    if (firstOperand === null) {
+      setFirstOperand(inputValue);
+    } else if (operator) {
+      const result = calculate(firstOperand, inputValue, operator);
+      setDisplay(String(result));
+      setFirstOperand(result);
+    }
+
+    setWaitingForSecondOperand(true);
+    setOperator(nextOperator);
+  };
+
+  const calculate = (first: number, second: number, operator: string): number => {
+    switch (operator) {
+      case '+':
+        return first + second;
+      case '-':
+        return first - second;
+      case '×':
+        return first * second;
+      case '÷':
+        return first / second;
+      default:
+        return second;
+    }
+  };
+
+  const handleEquals = () => {
+    if (firstOperand === null || operator === null) return;
+
+    const inputValue = parseFloat(display);
+    const result = calculate(firstOperand, inputValue, operator);
+
+    setDisplay(String(result));
+    setFirstOperand(null);
+    setOperator(null);
+    setWaitingForSecondOperand(false);
+  };
+
+  const handleClear = () => {
+    setDisplay('0');
+    setFirstOperand(null);
+    setOperator(null);
+    setWaitingForSecondOperand(false);
+  };
+
+  const handleDelete = () => {
+    if (display.length === 1 || (display.length === 2 && display.startsWith('-'))) {
+      setDisplay('0');
+    } else {
+      setDisplay(display.slice(0, -1));
+    }
+  };
+
+  return (
+    <div className={`min-h-screen transition-colors duration-300 ${
+      isDarkMode 
+        ? 'bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900' 
+        : 'bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50'
+    } flex flex-col items-center justify-center p-4`}>
+      <div className="w-full max-w-md">
+        <div className="text-center mb-8">
+          <div className="flex justify-between items-center mb-4">
+            <button
+              onClick={toggleDarkMode}
+              className={`ml-auto p-2 rounded-full ${
+                isDarkMode 
+                  ? 'bg-gray-700 text-yellow-300 hover:bg-gray-600' 
+                  : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+              } transition-colors duration-300`}
+              aria-label="Toggle dark mode"
+            >
+              {isDarkMode ? (
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+              ) : (
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                </svg>
+              )}
+            </button>
+          </div>
+          <h1 className={`text-4xl font-bold bg-gradient-to-r ${
+            isDarkMode 
+              ? 'from-indigo-400 to-purple-400' 
+              : 'from-indigo-600 to-purple-600'
+          } bg-clip-text text-transparent mb-2`}>
+            Modern Calculator
+          </h1>
+          <p className={isDarkMode ? 'text-gray-300' : 'text-gray-600'}>
+            A sleek and powerful calculation tool
+          </p>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+        
+        <div className={`transition-all duration-300 backdrop-blur-lg rounded-3xl shadow-2xl overflow-hidden border ${
+          isDarkMode 
+            ? 'bg-gray-800/80 border-gray-700/50' 
+            : 'bg-white/80 border-white/30'
+        }`}>
+          {/* Display */}
+          <div className={`p-6 ${
+            isDarkMode 
+              ? 'bg-gradient-to-r from-gray-900 to-gray-800' 
+              : 'bg-gradient-to-r from-gray-900 to-gray-800'
+          } rounded-t-3xl`}>
+            <div className={`text-right text-5xl font-mono font-bold py-6 px-4 rounded-2xl overflow-x-auto shadow-inner ${
+              isDarkMode 
+                ? 'bg-black/30 text-gray-100' 
+                : 'bg-black/20 text-white'
+            }`}>
+              {display}
+            </div>
+          </div>
+          
+          {/* Keypad */}
+          <div className={`grid grid-cols-4 gap-4 p-6 rounded-b-3xl ${
+            isDarkMode 
+              ? 'bg-gradient-to-b from-gray-800/50 to-gray-900/50' 
+              : 'bg-gradient-to-b from-gray-100/50 to-gray-50/50'
+          }`}>
+            <button 
+              onClick={() => handleButtonPress(handleClear, 'ac')}
+              className={`col-span-2 py-4 rounded-2xl text-lg font-bold transition-all duration-200 transform ${
+                activeButton === 'ac' 
+                  ? 'scale-95 bg-red-700 text-white shadow-inner' 
+                  : isDarkMode
+                    ? 'bg-red-600 hover:bg-red-700 text-white shadow-lg hover:shadow-xl'
+                    : 'bg-red-500 hover:bg-red-600 text-white shadow-lg hover:shadow-xl'
+              }`}
+            >
+              AC
+            </button>
+            <button 
+              onClick={() => handleButtonPress(handleDelete, 'del')}
+              className={`py-4 rounded-2xl text-lg font-bold transition-all duration-200 transform ${
+                activeButton === 'del' 
+                  ? 'scale-95 bg-amber-700 text-white shadow-inner' 
+                  : isDarkMode
+                    ? 'bg-amber-600 hover:bg-amber-700 text-white shadow-lg hover:shadow-xl'
+                    : 'bg-amber-500 hover:bg-amber-600 text-white shadow-lg hover:shadow-xl'
+              }`}
+            >
+              DEL
+            </button>
+            <button 
+              onClick={() => handleButtonPress(() => handleOperator('÷'), 'divide')}
+              className={`py-4 rounded-2xl text-xl font-bold transition-all duration-200 transform ${
+                activeButton === 'divide' 
+                  ? 'scale-95 bg-violet-700 text-white shadow-inner' 
+                  : isDarkMode
+                    ? 'bg-violet-600 hover:bg-violet-700 text-white shadow-lg hover:shadow-xl'
+                    : 'bg-violet-500 hover:bg-violet-600 text-white shadow-lg hover:shadow-xl'
+              }`}
+            >
+              ÷
+            </button>
+            
+            <button 
+              onClick={() => handleButtonPress(() => handleNumberInput('7'), '7')}
+              className={`py-4 rounded-2xl text-lg font-bold transition-all duration-200 transform ${
+                activeButton === '7' 
+                  ? 'scale-95 bg-gray-300 text-gray-800 shadow-inner' 
+                  : isDarkMode
+                    ? 'bg-gray-700 hover:bg-gray-600 text-white shadow-lg hover:shadow-xl'
+                    : 'bg-gray-200 hover:bg-gray-300 text-gray-800 shadow-lg hover:shadow-xl'
+              }`}
+            >
+              7
+            </button>
+            <button 
+              onClick={() => handleButtonPress(() => handleNumberInput('8'), '8')}
+              className={`py-4 rounded-2xl text-lg font-bold transition-all duration-200 transform ${
+                activeButton === '8' 
+                  ? 'scale-95 bg-gray-300 text-gray-800 shadow-inner' 
+                  : isDarkMode
+                    ? 'bg-gray-700 hover:bg-gray-600 text-white shadow-lg hover:shadow-xl'
+                    : 'bg-gray-200 hover:bg-gray-300 text-gray-800 shadow-lg hover:shadow-xl'
+              }`}
+            >
+              8
+            </button>
+            <button 
+              onClick={() => handleButtonPress(() => handleNumberInput('9'), '9')}
+              className={`py-4 rounded-2xl text-lg font-bold transition-all duration-200 transform ${
+                activeButton === '9' 
+                  ? 'scale-95 bg-gray-300 text-gray-800 shadow-inner' 
+                  : isDarkMode
+                    ? 'bg-gray-700 hover:bg-gray-600 text-white shadow-lg hover:shadow-xl'
+                    : 'bg-gray-200 hover:bg-gray-300 text-gray-800 shadow-lg hover:shadow-xl'
+              }`}
+            >
+              9
+            </button>
+            <button 
+              onClick={() => handleButtonPress(() => handleOperator('×'), 'multiply')}
+              className={`py-4 rounded-2xl text-xl font-bold transition-all duration-200 transform ${
+                activeButton === 'multiply' 
+                  ? 'scale-95 bg-violet-700 text-white shadow-inner' 
+                  : isDarkMode
+                    ? 'bg-violet-600 hover:bg-violet-700 text-white shadow-lg hover:shadow-xl'
+                    : 'bg-violet-500 hover:bg-violet-600 text-white shadow-lg hover:shadow-xl'
+              }`}
+            >
+              ×
+            </button>
+            
+            <button 
+              onClick={() => handleButtonPress(() => handleNumberInput('4'), '4')}
+              className={`py-4 rounded-2xl text-lg font-bold transition-all duration-200 transform ${
+                activeButton === '4' 
+                  ? 'scale-95 bg-gray-300 text-gray-800 shadow-inner' 
+                  : isDarkMode
+                    ? 'bg-gray-700 hover:bg-gray-600 text-white shadow-lg hover:shadow-xl'
+                    : 'bg-gray-200 hover:bg-gray-300 text-gray-800 shadow-lg hover:shadow-xl'
+              }`}
+            >
+              4
+            </button>
+            <button 
+              onClick={() => handleButtonPress(() => handleNumberInput('5'), '5')}
+              className={`py-4 rounded-2xl text-lg font-bold transition-all duration-200 transform ${
+                activeButton === '5' 
+                  ? 'scale-95 bg-gray-300 text-gray-800 shadow-inner' 
+                  : isDarkMode
+                    ? 'bg-gray-700 hover:bg-gray-600 text-white shadow-lg hover:shadow-xl'
+                    : 'bg-gray-200 hover:bg-gray-300 text-gray-800 shadow-lg hover:shadow-xl'
+              }`}
+            >
+              5
+            </button>
+            <button 
+              onClick={() => handleButtonPress(() => handleNumberInput('6'), '6')}
+              className={`py-4 rounded-2xl text-lg font-bold transition-all duration-200 transform ${
+                activeButton === '6' 
+                  ? 'scale-95 bg-gray-300 text-gray-800 shadow-inner' 
+                  : isDarkMode
+                    ? 'bg-gray-700 hover:bg-gray-600 text-white shadow-lg hover:shadow-xl'
+                    : 'bg-gray-200 hover:bg-gray-300 text-gray-800 shadow-lg hover:shadow-xl'
+              }`}
+            >
+              6
+            </button>
+            <button 
+              onClick={() => handleButtonPress(() => handleOperator('-'), 'subtract')}
+              className={`py-4 rounded-2xl text-xl font-bold transition-all duration-200 transform ${
+                activeButton === 'subtract' 
+                  ? 'scale-95 bg-violet-700 text-white shadow-inner' 
+                  : isDarkMode
+                    ? 'bg-violet-600 hover:bg-violet-700 text-white shadow-lg hover:shadow-xl'
+                    : 'bg-violet-500 hover:bg-violet-600 text-white shadow-lg hover:shadow-xl'
+              }`}
+            >
+              -
+            </button>
+            
+            <button 
+              onClick={() => handleButtonPress(() => handleNumberInput('1'), '1')}
+              className={`py-4 rounded-2xl text-lg font-bold transition-all duration-200 transform ${
+                activeButton === '1' 
+                  ? 'scale-95 bg-gray-300 text-gray-800 shadow-inner' 
+                  : isDarkMode
+                    ? 'bg-gray-700 hover:bg-gray-600 text-white shadow-lg hover:shadow-xl'
+                    : 'bg-gray-200 hover:bg-gray-300 text-gray-800 shadow-lg hover:shadow-xl'
+              }`}
+            >
+              1
+            </button>
+            <button 
+              onClick={() => handleButtonPress(() => handleNumberInput('2'), '2')}
+              className={`py-4 rounded-2xl text-lg font-bold transition-all duration-200 transform ${
+                activeButton === '2' 
+                  ? 'scale-95 bg-gray-300 text-gray-800 shadow-inner' 
+                  : isDarkMode
+                    ? 'bg-gray-700 hover:bg-gray-600 text-white shadow-lg hover:shadow-xl'
+                    : 'bg-gray-200 hover:bg-gray-300 text-gray-800 shadow-lg hover:shadow-xl'
+              }`}
+            >
+              2
+            </button>
+            <button 
+              onClick={() => handleButtonPress(() => handleNumberInput('3'), '3')}
+              className={`py-4 rounded-2xl text-lg font-bold transition-all duration-200 transform ${
+                activeButton === '3' 
+                  ? 'scale-95 bg-gray-300 text-gray-800 shadow-inner' 
+                  : isDarkMode
+                    ? 'bg-gray-700 hover:bg-gray-600 text-white shadow-lg hover:shadow-xl'
+                    : 'bg-gray-200 hover:bg-gray-300 text-gray-800 shadow-lg hover:shadow-xl'
+              }`}
+            >
+              3
+            </button>
+            <button 
+              onClick={() => handleButtonPress(() => handleOperator('+'), 'add')}
+              className={`py-4 rounded-2xl text-xl font-bold transition-all duration-200 transform ${
+                activeButton === 'add' 
+                  ? 'scale-95 bg-violet-700 text-white shadow-inner' 
+                  : isDarkMode
+                    ? 'bg-violet-600 hover:bg-violet-700 text-white shadow-lg hover:shadow-xl'
+                    : 'bg-violet-500 hover:bg-violet-600 text-white shadow-lg hover:shadow-xl'
+              }`}
+            >
+              +
+            </button>
+            
+            <button 
+              onClick={() => handleButtonPress(() => handleNumberInput('0'), '0')}
+              className={`col-span-2 py-4 rounded-2xl text-lg font-bold transition-all duration-200 transform ${
+                activeButton === '0' 
+                  ? 'scale-95 bg-gray-300 text-gray-800 shadow-inner' 
+                  : isDarkMode
+                    ? 'bg-gray-700 hover:bg-gray-600 text-white shadow-lg hover:shadow-xl'
+                    : 'bg-gray-200 hover:bg-gray-300 text-gray-800 shadow-lg hover:shadow-xl'
+              }`}
+            >
+              0
+            </button>
+            <button 
+              onClick={() => handleButtonPress(handleDecimal, 'decimal')}
+              className={`py-4 rounded-2xl text-lg font-bold transition-all duration-200 transform ${
+                activeButton === 'decimal' 
+                  ? 'scale-95 bg-gray-300 text-gray-800 shadow-inner' 
+                  : isDarkMode
+                    ? 'bg-gray-700 hover:bg-gray-600 text-white shadow-lg hover:shadow-xl'
+                    : 'bg-gray-200 hover:bg-gray-300 text-gray-800 shadow-lg hover:shadow-xl'
+              }`}
+            >
+              .
+            </button>
+            <button 
+              onClick={() => handleButtonPress(handleEquals, 'equals')}
+              className={`py-4 rounded-2xl text-xl font-bold transition-all duration-200 transform ${
+                activeButton === 'equals' 
+                  ? 'scale-95 bg-emerald-700 text-white shadow-inner' 
+                  : isDarkMode
+                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg hover:shadow-xl'
+                    : 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-lg hover:shadow-xl'
+              }`}
+            >
+              =
+            </button>
+          </div>
+        </div>
+        
+        <div className="mt-8 text-center">
+          <p className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+            Experience seamless calculations with style
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
